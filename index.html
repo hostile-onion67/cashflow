@@ -1,0 +1,2552 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Runway — Know When Your Startup Runs Out of Cash</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap"
+    rel="stylesheet" />
+  <style>
+    /* ─── Design Tokens ─────────────────────────────────────────── */
+    :root {
+      --bg: #080E1A;
+      --surface: #0F172A;
+      --card: #141C2E;
+      --card-border: #637da71f;
+      --card-hover: rgba(99, 125, 167, 0.18);
+      --text: #E8EDF5;
+      --text-muted: #7A8BA8;
+      --text-dim: #3D5068;
+
+      --green: #0DCC88;
+      --green-bg: rgba(13, 204, 136, 0.08);
+      --green-border: rgba(13, 204, 136, 0.25);
+
+      --yellow: #F5A623;
+      --yellow-bg: rgba(245, 166, 35, 0.08);
+      --yellow-border: rgba(245, 166, 35, 0.25);
+
+      --red: #FF3B5C;
+      --red-bg: rgba(255, 59, 92, 0.08);
+      --red-border: rgba(255, 59, 92, 0.3);
+
+      --accent: #4D7CFF;
+      --accent-bg: rgba(77, 124, 255, 0.08);
+      --accent-border: rgba(77, 124, 255, 0.25);
+
+      --input-bg: rgba(255, 255, 255, 0.03);
+      --input-border: rgba(99, 125, 167, 0.15);
+      --input-focus: rgba(77, 124, 255, 0.4);
+
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.5);
+
+      --status-color: var(--text-muted);
+      --status-bg: transparent;
+      --status-border: var(--card-border);
+    }
+
+    [data-theme="light"] {
+      --bg: #F0F4FC;
+      --surface: #FFFFFF;
+      --card: #FFFFFF;
+      --card-border: rgba(15, 23, 42, 0.08);
+      --card-hover: rgba(15, 23, 42, 0.12);
+      --text: #0F172A;
+      --text-muted: #64748B;
+      --text-dim: #CBD5E1;
+      --input-bg: rgba(0, 0, 0, 0.02);
+      --input-border: rgba(15, 23, 42, 0.12);
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.12);
+    }
+
+    /* ─── Reset ─────────────────────────────────────────────────── */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    /* ─── Noise Overlay ──────────────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
+      opacity: 0.025;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    [data-theme="light"] body::before {
+      opacity: 0.015;
+    }
+
+    /* ─── Scrollbar ──────────────────────────────────────────────── */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--text-dim);
+      border-radius: 3px;
+    }
+
+    /* ─── Layout ─────────────────────────────────────────────────── */
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 20px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ─── HERO ───────────────────────────────────────────────────── */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 80px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(77, 124, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(77, 124, 255, 0.04) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(ellipse 80% 60% at 50% 50%, black 30%, transparent 100%);
+    }
+
+    [data-theme="light"] .hero-grid {
+      background-image:
+        linear-gradient(rgba(77, 124, 255, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(77, 124, 255, 0.06) 1px, transparent 1px);
+    }
+
+    .hero-glow {
+      position: absolute;
+      width: 800px;
+      height: 600px;
+      background: radial-gradient(ellipse, rgba(77, 124, 255, 0.12) 0%, transparent 70%);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -60%);
+      pointer-events: none;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent-bg);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 6px 16px;
+      border-radius: 100px;
+      margin-bottom: 32px;
+      animation: fadeUp 0.6s ease both;
+    }
+
+    .hero-badge::before {
+      content: '●';
+      font-size: 8px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: 0.3
+      }
+    }
+
+    .hero h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(42px, 8vw, 84px);
+      font-weight: 800;
+      line-height: 1.0;
+      letter-spacing: -0.03em;
+      margin-bottom: 24px;
+      animation: fadeUp 0.6s 0.1s ease both;
+    }
+
+    .hero h1 span {
+      color: var(--accent);
+    }
+
+    .hero p {
+      font-size: clamp(16px, 2.5vw, 20px);
+      color: var(--text-muted);
+      max-width: 560px;
+      line-height: 1.7;
+      margin-bottom: 48px;
+      animation: fadeUp 0.6s 0.2s ease both;
+    }
+
+    .hero-cta {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      animation: fadeUp 0.6s 0.3s ease both;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 14px 32px;
+      border-radius: 100px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+      box-shadow: 0 0 0 0 rgba(77, 124, 255, 0);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(77, 124, 255, 0.4);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 500;
+      padding: 14px 28px;
+      border-radius: 100px;
+      border: 1px solid var(--card-border);
+      cursor: pointer;
+      text-decoration: none;
+      transition: border-color 0.2s, background 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--text-muted);
+      background: var(--input-bg);
+    }
+
+    .hero-stats {
+      display: flex;
+      gap: 48px;
+      margin-top: 80px;
+      animation: fadeUp 0.6s 0.4s ease both;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .hero-stat {
+      text-align: center;
+    }
+
+    .hero-stat-n {
+      font-family: 'Space Mono', monospace;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .hero-stat-l {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ─── Section ────────────────────────────────────────────────── */
+    .section {
+      padding: 80px 0;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-label::before {
+      content: '';
+      display: block;
+      width: 20px;
+      height: 1px;
+      background: currentColor;
+    }
+
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(28px, 4vw, 40px);
+      font-weight: 700;
+      line-height: 1.15;
+      margin-bottom: 48px;
+    }
+
+    /* ─── Card ───────────────────────────────────────────────────── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 32px;
+      box-shadow: var(--shadow);
+      transition: border-color 0.3s;
+    }
+
+    .card:hover {
+      border-color: var(--card-hover);
+    }
+
+    /* ─── Topbar ─────────────────────────────────────────────────── */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 32px;
+      background: rgba(8, 14, 26, 0.7);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    [data-theme="light"] .topbar {
+      background: rgba(240, 244, 252, 0.8);
+    }
+
+    .topbar-logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 18px;
+      color: var(--text);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* ─── Currency Dropdown ──────────────────────────────────────── */
+    .currency-select-wrap {
+      position: relative;
+    }
+
+    .currency-trigger {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 100px;
+      padding: 6px 14px 6px 10px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      white-space: nowrap;
+      min-width: 108px;
+    }
+
+    .currency-trigger:hover {
+      border-color: var(--text-muted);
+    }
+
+    .currency-trigger.open {
+      border-color: var(--accent);
+      background: var(--accent-bg);
+    }
+
+    .currency-trigger-flag {
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .currency-trigger-text {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      flex: 1;
+    }
+
+    .currency-trigger-arrow {
+      font-size: 10px;
+      color: var(--text-muted);
+      transition: transform 0.2s;
+    }
+
+    .currency-trigger.open .currency-trigger-arrow {
+      transform: rotate(180deg);
+    }
+
+    .currency-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-lg);
+      min-width: 220px;
+      z-index: 200;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-6px);
+      transition: opacity 0.2s, transform 0.2s, visibility 0.2s;
+    }
+
+    .currency-dropdown.open {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .currency-search-wrap {
+      padding: 10px 10px 6px;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .currency-search {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      padding: 7px 12px 7px 30px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .currency-search:focus {
+      border-color: var(--accent);
+    }
+
+    .currency-search-icon {
+      position: absolute;
+      left: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 13px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .currency-search-inner {
+      position: relative;
+    }
+
+    .currency-list {
+      max-height: 280px;
+      overflow-y: auto;
+      padding: 6px;
+    }
+
+    .currency-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .currency-option:hover {
+      background: var(--input-bg);
+    }
+
+    .currency-option.selected {
+      background: var(--accent-bg);
+    }
+
+    .currency-option-flag {
+      font-size: 18px;
+      width: 24px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .currency-option-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .currency-option-code {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .currency-option-name {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .currency-option-symbol {
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .currency-option.selected .currency-option-code {
+      color: var(--accent);
+    }
+
+    .theme-btn {
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      color: var(--text-muted);
+      padding: 7px 12px;
+      border-radius: 100px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: all 0.2s;
+      line-height: 1;
+    }
+
+    .theme-btn:hover {
+      border-color: var(--text-muted);
+      color: var(--text);
+    }
+
+    /* ─── Main App Layout ────────────────────────────────────────── */
+    #app {
+      padding-top: 80px;
+    }
+
+    .app-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 768px) {
+      .app-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar {
+        padding: 12px 16px;
+      }
+    }
+
+    /* ─── Inputs ─────────────────────────────────────────────────── */
+    .card-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-title .icon {
+      font-size: 18px;
+    }
+
+    .field {
+      margin-bottom: 20px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-prefix {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-muted);
+      pointer-events: none;
+      z-index: 1;
+      transition: color 0.2s;
+    }
+
+    input[type="number"],
+    input[type="text"] {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 12px 14px 12px 34px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+      -moz-appearance: textfield;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+    }
+
+    input[type="number"]:focus,
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--input-focus);
+      background: rgba(77, 124, 255, 0.03);
+    }
+
+    .input-hint {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 6px;
+    }
+
+    .input-error {
+      font-size: 11px;
+      color: var(--red);
+      margin-top: 6px;
+      display: none;
+    }
+
+    .field.has-error input {
+      border-color: var(--red);
+    }
+
+    .field.has-error .input-error {
+      display: block;
+    }
+
+    /* ─── Burn Mode Toggle ───────────────────────────────────────── */
+    .burn-toggle {
+      display: flex;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .burn-tab {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+
+    .burn-tab.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .burn-mode {
+      display: none;
+    }
+
+    .burn-mode.active {
+      display: block;
+    }
+
+    /* ─── Expense Breakdown ──────────────────────────────────────── */
+    .expense-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 480px) {
+      .expense-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .expense-total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid var(--card-border);
+      margin-top: 16px;
+      padding-top: 16px;
+    }
+
+    .expense-total-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .expense-total-value {
+      font-family: 'Space Mono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* ─── Results Dashboard ──────────────────────────────────────── */
+    .result-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 32px;
+      box-shadow: var(--shadow);
+      transition: border-color 0.3s, background 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .result-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 120% 100% at 50% 0%, var(--status-bg) 0%, transparent 70%);
+      pointer-events: none;
+      transition: background 0.5s;
+    }
+
+    .result-card.status-green {
+      --status-bg: rgba(13, 204, 136, 0.06);
+      border-color: var(--green-border);
+    }
+
+    .result-card.status-yellow {
+      --status-bg: rgba(245, 166, 35, 0.06);
+      border-color: var(--yellow-border);
+    }
+
+    .result-card.status-red {
+      --status-bg: rgba(255, 59, 92, 0.06);
+      border-color: var(--red-border);
+    }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 24px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 100px;
+      border: 1px solid;
+      transition: all 0.4s;
+    }
+
+    .status-badge.green {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green);
+    }
+
+    .status-badge.yellow {
+      background: var(--yellow-bg);
+      border-color: var(--yellow-border);
+      color: var(--yellow);
+    }
+
+    .status-badge.red {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      color: var(--red);
+    }
+
+    .status-badge.neutral {
+      background: var(--input-bg);
+      border-color: var(--card-border);
+      color: var(--text-muted);
+    }
+
+    .status-badge::before {
+      content: '●';
+      font-size: 6px;
+    }
+
+    .runway-display {
+      margin-bottom: 8px;
+    }
+
+    .runway-number {
+      font-family: 'Space Mono', monospace;
+      font-size: clamp(52px, 10vw, 80px);
+      font-weight: 700;
+      line-height: 1;
+      color: var(--text);
+      transition: color 0.4s;
+    }
+
+    .runway-number.green {
+      color: var(--green);
+    }
+
+    .runway-number.yellow {
+      color: var(--yellow);
+    }
+
+    .runway-number.red {
+      color: var(--red);
+    }
+
+    .runway-unit {
+      font-size: 18px;
+      color: var(--text-muted);
+      font-weight: 400;
+      margin-left: 8px;
+    }
+
+    .runway-sublabel {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      padding-top: 24px;
+      border-top: 1px solid var(--card-border);
+    }
+
+    @media (max-width: 480px) {
+      .metrics-row {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .metric {}
+
+    .metric-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+    }
+
+    .metric-value {
+      font-family: 'Space Mono', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .metric-value.red {
+      color: var(--red);
+    }
+
+    /* ─── Progress Bar ───────────────────────────────────────────── */
+    .runway-bar-wrap {
+      margin: 20px 0;
+    }
+
+    .runway-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .runway-bar-track {
+      height: 8px;
+      background: var(--input-bg);
+      border-radius: 4px;
+      overflow: visible;
+      position: relative;
+    }
+
+    .runway-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: var(--green);
+      transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1), background 0.4s;
+      position: relative;
+    }
+
+    .runway-bar-fill::after {
+      content: '';
+      position: absolute;
+      right: -2px;
+      top: -3px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    /* ─── Insight Box ────────────────────────────────────────────── */
+    .insight-box {
+      border-radius: var(--radius-sm);
+      padding: 16px 20px;
+      margin-top: 20px;
+      border: 1px solid;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .insight-box.green {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green);
+    }
+
+    .insight-box.yellow {
+      background: var(--yellow-bg);
+      border-color: var(--yellow-border);
+      color: var(--yellow);
+    }
+
+    .insight-box.red {
+      background: var(--red-bg);
+      border-color: var(--red-border);
+      color: var(--red);
+    }
+
+    .insight-icon {
+      font-size: 20px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .insight-text {
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text);
+    }
+
+    .insight-text strong {
+      color: inherit;
+    }
+
+    /* ─── Chart ──────────────────────────────────────────────────── */
+    #chart-canvas {
+      width: 100%;
+      height: 220px;
+      display: block;
+    }
+
+    .chart-empty {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 220px;
+      color: var(--text-dim);
+      font-size: 14px;
+      font-style: italic;
+    }
+
+    /* ─── Scenario Planner ───────────────────────────────────────── */
+    .scenario-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 600px) {
+      .scenario-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .scenario-result {
+      background: var(--accent-bg);
+      border: 1px solid var(--accent-border);
+      border-radius: var(--radius-sm);
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .scenario-result-label {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .scenario-result-value {
+      font-family: 'Space Mono', monospace;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* ─── Comparison Cards ───────────────────────────────────────── */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 600px) {
+      .compare-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .compare-card {
+      border-radius: var(--radius-sm);
+      padding: 20px;
+      border: 1px solid var(--card-border);
+      background: var(--input-bg);
+    }
+
+    .compare-card-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .compare-card-value {
+      font-family: 'Space Mono', monospace;
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .compare-card-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .compare-card.improved {
+      border-color: var(--green-border);
+      background: var(--green-bg);
+    }
+
+    .compare-card.improved .compare-card-value {
+      color: var(--green);
+    }
+
+    .compare-delta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--card-border);
+    }
+
+    .delta-badge {
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      color: var(--green);
+      padding: 4px 12px;
+      border-radius: 100px;
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* ─── Burn Slider ────────────────────────────────────────────── */
+    .slider-wrap {
+      margin: 20px 0 0;
+    }
+
+    .slider-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .slider-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .slider-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 4px;
+      background: var(--input-border);
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid var(--card);
+      box-shadow: 0 0 0 2px var(--accent);
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    /* ─── Tips ───────────────────────────────────────────────────── */
+    .tips-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tip-item {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      padding: 16px;
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      transition: border-color 0.2s;
+    }
+
+    .tip-item:hover {
+      border-color: var(--card-hover);
+    }
+
+    .tip-icon {
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .tip-content {}
+
+    .tip-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .tip-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .tip-gain {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      color: var(--green);
+      margin-top: 6px;
+      font-weight: 700;
+    }
+
+    /* ─── Zero Date ──────────────────────────────────────────────── */
+    .zero-date-box {
+      background: var(--red-bg);
+      border: 1px solid var(--red-border);
+      border-radius: var(--radius-sm);
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .zero-date-box.safe {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+    }
+
+    .zero-date-label {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .zero-date-value {
+      font-family: 'Space Mono', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--red);
+    }
+
+    .zero-date-box.safe .zero-date-value {
+      color: var(--green);
+    }
+
+    .zero-days {
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* ─── Footer ─────────────────────────────────────────────────── */
+    footer {
+      border-top: 1px solid var(--card-border);
+      padding: 32px 0;
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 13px;
+    }
+
+    footer a {
+      color: var(--text-muted);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      color: var(--text);
+    }
+
+    /* ─── Animations ─────────────────────────────────────────────── */
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    .fade-in {
+      animation: fadeIn 0.5s ease both;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      color: var(--text-dim);
+      font-size: 14px;
+    }
+
+    .empty-state-icon {
+      font-size: 40px;
+      margin-bottom: 12px;
+      opacity: 0.4;
+    }
+
+    .empty-state-text {
+      line-height: 1.6;
+    }
+
+    /* ─── Share Bar ──────────────────────────────────────────────── */
+    .share-bar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 16px 20px;
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      margin-top: 16px;
+    }
+
+    .share-bar-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      flex: 1;
+      min-width: 120px;
+    }
+
+    .share-url {
+      flex: 3;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .copy-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+
+    .copy-btn:hover {
+      background: #3a68e8;
+    }
+
+    .copy-btn.copied {
+      background: var(--green);
+    }
+
+    /* ─── Tabs ───────────────────────────────────────────────────── */
+    .tab-nav {
+      display: flex;
+      gap: 4px;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+      margin-bottom: 24px;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .tab-pane {
+      display: none;
+    }
+
+    .tab-pane.active {
+      display: block;
+      animation: fadeIn 0.3s ease;
+    }
+
+    /* ─── Countdown ──────────────────────────────────────────────── */
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 480px) {
+      .countdown-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .countdown-unit {
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      padding: 16px 12px;
+      text-align: center;
+    }
+
+    .countdown-num {
+      font-family: 'Space Mono', monospace;
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .countdown-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+
+    /* ─── Responsive Tweaks ──────────────────────────────────────── */
+    @media (max-width: 480px) {
+      .card {
+        padding: 20px 16px;
+      }
+
+      .result-card {
+        padding: 20px 16px;
+      }
+
+      .runway-number {
+        font-size: 52px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ─── Topbar ─────────────────────────────────────────────────── -->
+  <header class="topbar">
+    <a class="topbar-logo" href="#hero">
+      <span class="logo-dot"></span>
+      Runway
+    </a>
+    <div class="topbar-actions">
+      <!-- Currency Dropdown -->
+      <div class="currency-select-wrap" id="currency-wrap">
+        <button class="currency-trigger" id="currency-trigger" onclick="toggleCurrencyDropdown()">
+          <span class="currency-trigger-flag" id="trigger-flag">🇮🇳</span>
+          <span class="currency-trigger-text" id="trigger-text">INR ₹</span>
+          <span class="currency-trigger-arrow">▼</span>
+        </button>
+        <div class="currency-dropdown" id="currency-dropdown">
+          <div class="currency-search-wrap">
+            <div class="currency-search-inner">
+              <span class="currency-search-icon">🔍</span>
+              <input class="currency-search" type="text" id="currency-search" placeholder="Search currency…"
+                oninput="filterCurrencies(this.value)" />
+            </div>
+          </div>
+          <div class="currency-list" id="currency-list"></div>
+        </div>
+      </div>
+      <button class="theme-btn" onclick="toggleTheme()" id="theme-btn" title="Toggle theme">🌙</button>
+    </div>
+  </header>
+
+  <!-- ─── Hero Section ───────────────────────────────────────────── -->
+  <section class="hero" id="hero">
+    <div class="hero-grid"></div>
+    <div class="hero-glow"></div>
+    <div class="hero-badge">Financial Health Monitor</div>
+    <h1>Know When Your<br><span>Runway Ends</span><br>— Before It Does.</h1>
+    <p>Stop guessing. See exactly how many months of cash you have left, what's draining it fastest, and what you can do
+      about it right now.</p>
+    <div class="hero-cta">
+      <a class="btn-primary" href="#app">
+        ↓ Calculate My Runway
+      </a>
+      <a class="btn-secondary" href="#app">
+        See Live Demo →
+      </a>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="hero-stat-n">90%</div>
+        <div class="hero-stat-l">of startups fail from cash issues</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-n">18mo</div>
+        <div class="hero-stat-l">ideal minimum runway</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-n">6mo</div>
+        <div class="hero-stat-l">time to raise your next round</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── App ────────────────────────────────────────────────────── -->
+  <div id="app">
+    <div class="container section">
+
+      <!-- ─── Row 1: Inputs + Results ─── -->
+      <div class="app-grid">
+
+        <!-- Inputs Card -->
+        <div class="card">
+          <div class="card-title"><span class="icon">💰</span> Financial Inputs</div>
+
+          <div class="field" id="field-cash">
+            <label>Total Cash on Hand</label>
+            <div class="input-wrap">
+              <span class="input-prefix" id="prefix-cash">₹</span>
+              <input type="number" id="input-cash" placeholder="0" min="0" oninput="validate('cash'); calculate()" />
+            </div>
+            <div class="input-hint">All liquid assets & bank balance</div>
+            <div class="input-error" id="err-cash">Please enter a valid positive amount</div>
+          </div>
+
+          <div class="field" id="field-revenue">
+            <label>Monthly Revenue</label>
+            <div class="input-wrap">
+              <span class="input-prefix" id="prefix-rev">₹</span>
+              <input type="number" id="input-revenue" placeholder="0" min="0"
+                oninput="validate('revenue'); calculate()" />
+            </div>
+            <div class="input-hint">Current average monthly revenue</div>
+            <div class="input-error" id="err-revenue">Please enter a valid positive amount</div>
+          </div>
+
+          <!-- Burn Mode Toggle -->
+          <div style="margin-bottom: 8px;">
+            <label
+              style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted);">Monthly
+              Burn Rate</label>
+          </div>
+          <div class="burn-toggle" style="margin-bottom: 16px;">
+            <button class="burn-tab active" id="tab-manual" onclick="setBurnMode('manual')">Manual Entry</button>
+            <button class="burn-tab" id="tab-breakdown" onclick="setBurnMode('breakdown')">Expense Breakdown</button>
+          </div>
+
+          <!-- Manual Mode -->
+          <div class="burn-mode active" id="mode-manual">
+            <div class="field" id="field-burn">
+              <div class="input-wrap">
+                <span class="input-prefix" id="prefix-burn">₹</span>
+                <input type="number" id="input-burn" placeholder="0" min="0" oninput="validate('burn'); calculate()" />
+              </div>
+              <div class="input-hint">Total monthly expenses</div>
+              <div class="input-error" id="err-burn">Please enter a valid positive amount</div>
+            </div>
+          </div>
+
+          <!-- Breakdown Mode -->
+          <div class="burn-mode" id="mode-breakdown">
+            <div class="expense-grid">
+              <div class="field">
+                <label>🏠 Rent / Office</label>
+                <div class="input-wrap">
+                  <span class="input-prefix">₹</span>
+                  <input type="number" id="exp-rent" placeholder="0" min="0" oninput="calcBreakdown()" />
+                </div>
+              </div>
+              <div class="field">
+                <label>👥 Salaries</label>
+                <div class="input-wrap">
+                  <span class="input-prefix">₹</span>
+                  <input type="number" id="exp-salaries" placeholder="0" min="0" oninput="calcBreakdown()" />
+                </div>
+              </div>
+              <div class="field">
+                <label>📣 Marketing</label>
+                <div class="input-wrap">
+                  <span class="input-prefix">₹</span>
+                  <input type="number" id="exp-marketing" placeholder="0" min="0" oninput="calcBreakdown()" />
+                </div>
+              </div>
+              <div class="field">
+                <label>🛠 Tools / SaaS</label>
+                <div class="input-wrap">
+                  <span class="input-prefix">₹</span>
+                  <input type="number" id="exp-tools" placeholder="0" min="0" oninput="calcBreakdown()" />
+                </div>
+              </div>
+              <div class="field">
+                <label>☁️ Cloud / Infra</label>
+                <div class="input-wrap">
+                  <span class="input-prefix">₹</span>
+                  <input type="number" id="exp-cloud" placeholder="0" min="0" oninput="calcBreakdown()" />
+                </div>
+              </div>
+              <div class="field">
+                <label>📦 Miscellaneous</label>
+                <div class="input-wrap">
+                  <span class="input-prefix">₹</span>
+                  <input type="number" id="exp-misc" placeholder="0" min="0" oninput="calcBreakdown()" />
+                </div>
+              </div>
+            </div>
+            <div class="expense-total-row">
+              <span class="expense-total-label">Total Monthly Burn</span>
+              <span class="expense-total-value" id="breakdown-total">₹0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Results Card -->
+        <div class="result-card" id="result-card">
+          <div class="result-header">
+            <div>
+              <div
+                style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 4px;">
+                Runway Remaining</div>
+            </div>
+            <span class="status-badge neutral" id="status-badge">● Waiting for input</span>
+          </div>
+
+          <!-- Empty state -->
+          <div class="empty-state" id="empty-state">
+            <div class="empty-state-icon">📊</div>
+            <div class="empty-state-text">Enter your cash and burn rate<br>to see how long you have.</div>
+          </div>
+
+          <!-- Result content -->
+          <div id="result-content" style="display:none;">
+            <div class="runway-display">
+              <span class="runway-number" id="runway-number">—</span>
+              <span class="runway-unit">months</span>
+            </div>
+            <div class="runway-sublabel" id="runway-sublabel">months of runway</div>
+
+            <div class="runway-bar-wrap">
+              <div class="runway-bar-label">
+                <span>Critical (0)</span>
+                <span>Warning (3)</span>
+                <span>Safe (6+)</span>
+              </div>
+              <div class="runway-bar-track">
+                <div class="runway-bar-fill" id="runway-bar" style="width:0%; background: var(--green);"></div>
+              </div>
+            </div>
+
+            <div class="metrics-row">
+              <div class="metric">
+                <div class="metric-label">Days to Zero</div>
+                <div class="metric-value" id="m-days">—</div>
+              </div>
+              <div class="metric">
+                <div class="metric-label">Monthly Burn</div>
+                <div class="metric-value" id="m-burn">—</div>
+              </div>
+              <div class="metric">
+                <div class="metric-label">Daily Burn</div>
+                <div class="metric-value" id="m-daily">—</div>
+              </div>
+            </div>
+
+            <!-- Insight message -->
+            <div id="insight-box"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── Zero Date Card ─── -->
+      <div id="zero-date-section" style="display:none; margin-bottom: 24px;">
+        <div class="card">
+          <div class="card-title"><span class="icon">⏳</span> Countdown to Zero</div>
+          <div class="zero-date-box" id="zero-date-box">
+            <div>
+              <div class="zero-date-label">Estimated zero date</div>
+              <div class="zero-date-value" id="zero-date">—</div>
+            </div>
+            <div>
+              <div class="zero-date-label">Days remaining</div>
+              <div class="zero-days" id="zero-days">—</div>
+            </div>
+          </div>
+          <div class="countdown-grid" id="countdown-grid" style="margin-top: 16px;"></div>
+        </div>
+      </div>
+
+      <!-- ─── Chart Card ─── -->
+      <div id="chart-section" style="display:none; margin-bottom: 24px;">
+        <div class="card">
+          <div class="card-title"><span class="icon">📉</span> Cash Depletion Chart</div>
+          <canvas id="chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <!-- ─── Tabbed Analysis Section ─── -->
+      <div id="analysis-section" style="display:none;">
+        <div class="card">
+          <div class="card-title"><span class="icon">🔬</span> Deep Analysis</div>
+
+          <div class="tab-nav">
+            <button class="tab-btn active" onclick="switchTab('scenario')">Scenario Planner</button>
+            <button class="tab-btn" onclick="switchTab('compare')">What-If Comparison</button>
+            <button class="tab-btn" onclick="switchTab('tips')">Runway Tips</button>
+            <button class="tab-btn" onclick="switchTab('share')">Save & Share</button>
+          </div>
+
+          <!-- ─── Tab: Scenario Planner ─── -->
+          <div class="tab-pane active" id="tab-scenario">
+            <div class="scenario-grid">
+
+              <div class="field">
+                <label>🏦 Upcoming Funding (one-time)</label>
+                <div class="input-wrap">
+                  <span class="input-prefix" id="prefix-fund">₹</span>
+                  <input type="number" id="input-funding" placeholder="0" min="0" oninput="calculate()" />
+                </div>
+                <div class="input-hint">Bridge, angel, or VC round</div>
+              </div>
+            </div>
+            <div class="compare-grid" id="scenario-compare" style="display:none;">
+              <div class="compare-card">
+                <div class="compare-card-label">Current Runway</div>
+                <div class="compare-card-value" id="sc-current">—</div>
+                <div class="compare-card-sub">months without changes</div>
+              </div>
+              <div class="compare-card improved">
+                <div class="compare-card-label">Improved Runway</div>
+                <div class="compare-card-value" id="sc-improved">—</div>
+                <div class="compare-card-sub">with new funding</div>
+              </div>
+              <div class="compare-delta" style="grid-column: span 2;">
+                <span style="font-size: 13px; color: var(--text-muted);">You gain</span>
+                <span class="delta-badge" id="sc-delta">+0 months</span>
+                <span style="font-size: 13px; color: var(--text-muted);">with these changes</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ─── Tab: What-If Comparison ─── -->
+          <div class="tab-pane" id="tab-compare">
+            <div class="slider-wrap">
+              <div class="slider-row">
+                <span class="slider-label">Cut monthly burn by</span>
+                <span class="slider-val" id="cut-val">20%</span>
+              </div>
+              <input type="range" id="burn-cut-slider" min="0" max="60" value="20" oninput="updateComparison()" />
+            </div>
+            <div style="height: 20px;"></div>
+            <div class="compare-grid" id="comparison-cards">
+              <div class="compare-card">
+                <div class="compare-card-label">Today's Runway</div>
+                <div class="compare-card-value" id="c-current">—</div>
+                <div class="compare-card-sub">months at current burn</div>
+              </div>
+              <div class="compare-card improved">
+                <div class="compare-card-label">After Cut</div>
+                <div class="compare-card-value" id="c-improved">—</div>
+                <div class="compare-card-sub">months at reduced burn</div>
+              </div>
+              <div class="compare-delta" style="grid-column: span 2;">
+                <span style="font-size: 13px; color: var(--text-muted);">Gain</span>
+                <span class="delta-badge" id="c-delta">+0 months</span>
+                <span style="font-size: 13px; color: var(--text-muted);">by cutting <span id="c-cut-label">20%</span> of
+                  burn</span>
+              </div>
+            </div>
+            <div style="margin-top: 16px;" id="cut-savings"></div>
+          </div>
+
+          <!-- ─── Tab: Tips ─── -->
+          <div class="tab-pane" id="tab-tips">
+            <div class="tips-list" id="tips-list">
+              <div class="empty-state">
+                <div class="empty-state-icon">💡</div>
+                <div class="empty-state-text">Enter your financials to get personalized tips.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ─── Tab: Save & Share ─── -->
+          <div class="tab-pane" id="tab-share">
+            <div class="card-title"
+              style="font-size: 14px; margin-bottom: 12px; font-weight: 500; color: var(--text-muted);">Your results are
+              auto-saved to this browser. Share with your co-founder using the link below.</div>
+            <div class="share-bar">
+              <div class="share-bar-label">🔗 Shareable link</div>
+              <div class="share-url" id="share-url">https://runway.app/?data=...</div>
+              <button class="copy-btn" id="copy-btn" onclick="copyLink()">Copy Link</button>
+            </div>
+            <div style="margin-top: 20px; display: flex; gap: 12px; flex-wrap: wrap;">
+              <button class="btn-secondary" onclick="clearAll()" style="font-size: 13px; padding: 10px 20px;">🗑 Clear
+                All Data</button>
+              <button class="btn-secondary" onclick="exportData()" style="font-size: 13px; padding: 10px 20px;">📥
+                Export JSON</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /.container -->
+  </div><!-- /#app -->
+
+  <footer>
+    <div class="container">
+      <p>Built with ❤️ for founders — <a href="#">Runway Calculator</a> · Cash is King.</p>
+      <p style="margin-top: 8px; font-size: 11px; color: var(--text-dim);">Runway = Total Cash ÷ Monthly Burn · All
+        calculations are estimates</p>
+    </div>
+  </footer>
+
+  <script>
+    /* ─────────────────────────────────────────────────────────────────
+       STATE
+    ──────────────────────────────────────────────────────────────── */
+    let state = {
+      cash: 0,
+      burn: 0,
+      burnMode: 'manual',
+      currency: '₹',
+      revenue: 0,
+      funding: 0,
+      expenses: { rent: 0, salaries: 0, marketing: 0, tools: 0, cloud: 0, misc: 0 },
+      theme: 'dark',
+    };
+    let runwayMonths = 0;
+
+    /* ─────────────────────────────────────────────────────────────────
+       INIT — Load from URL params & localStorage
+    ──────────────────────────────────────────────────────────────── */
+    (function init() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('d')) {
+        try {
+          const loaded = JSON.parse(atob(params.get('d')));
+          Object.assign(state, loaded);
+          applyState();
+          return;
+        } catch (e) { }
+      }
+      const saved = localStorage.getItem('runway_state');
+      if (saved) {
+        try {
+          Object.assign(state, JSON.parse(saved));
+          applyState();
+        } catch (e) { }
+      }
+      // Check preferred theme
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+        state.theme = 'light';
+        document.documentElement.setAttribute('data-theme', 'light');
+        document.getElementById('theme-btn').textContent = '☀️';
+      }
+    })();
+
+    function applyState() {
+      if (state.theme) {
+        document.documentElement.setAttribute('data-theme', state.theme);
+        document.getElementById('theme-btn').textContent = state.theme === 'dark' ? '🌙' : '☀️';
+      }
+      setCurrency(state.currency, true);
+      setBurnMode(state.burnMode, true);
+      if (state.cash) document.getElementById('input-cash').value = state.cash;
+      if (state.burn) document.getElementById('input-burn').value = state.burn;
+      if (state.revenue) document.getElementById('input-revenue').value = state.revenue;
+      if (state.funding) document.getElementById('input-funding').value = state.funding;
+      const exp = state.expenses || {};
+      ['rent', 'salaries', 'marketing', 'tools', 'cloud', 'misc'].forEach(k => {
+        const el = document.getElementById('exp-' + k);
+        if (el && exp[k]) el.value = exp[k];
+      });
+      calcBreakdown();
+      calculate();
+    }
+
+    /* ─────────────────────────────────────────────────────────────────
+       THEME
+    ──────────────────────────────────────────────────────────────── */
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.getElementById('theme-btn').textContent = state.theme === 'dark' ? '🌙' : '☀️';
+      save();
+      if (runwayMonths > 0) drawChart();
+    }
+
+    /* ─────────────────────────────────────────────────────────────────
+       CURRENCY DROPDOWN
+    ──────────────────────────────────────────────────────────────── */
+    const currencies = [
+      { code: 'INR', symbol: '₹', flag: '🇮🇳', name: 'Indian Rupee' },
+      { code: 'USD', symbol: '$', flag: '🇺🇸', name: 'US Dollar' },
+      { code: 'EUR', symbol: '€', flag: '🇪🇺', name: 'Euro' },
+      { code: 'GBP', symbol: '£', flag: '🇬🇧', name: 'British Pound' },
+      { code: 'AUD', symbol: 'A$', flag: '🇦🇺', name: 'Australian Dollar' },
+      { code: 'CAD', symbol: 'C$', flag: '🇨🇦', name: 'Canadian Dollar' },
+      { code: 'JPY', symbol: '¥', flag: '🇯🇵', name: 'Japanese Yen' },
+      { code: 'SGD', symbol: 'S$', flag: '🇸🇬', name: 'Singapore Dollar' }
+    ];
+
+    function toggleCurrencyDropdown() {
+      const dropdown = document.getElementById('currency-dropdown');
+      const trigger = document.getElementById('currency-trigger');
+      const isOpen = dropdown.classList.contains('open');
+
+      if (isOpen) {
+        dropdown.classList.remove('open');
+        trigger.classList.remove('open');
+      } else {
+        dropdown.classList.add('open');
+        trigger.classList.add('open');
+        document.getElementById('currency-search').value = '';
+        renderCurrencies();
+        document.getElementById('currency-search').focus();
+      }
+    }
+
+    function filterCurrencies(val) {
+      renderCurrencies(val.toLowerCase());
+    }
+
+    function renderCurrencies(filter = '') {
+      const list = document.getElementById('currency-list');
+      list.innerHTML = '';
+
+      currencies.forEach(c => {
+        if (filter && !c.code.toLowerCase().includes(filter) && !c.name.toLowerCase().includes(filter)) {
+          return;
+        }
+
+        const isSelected = state.currency === c.symbol;
+        const el = document.createElement('div');
+        el.className = `currency-option ${isSelected ? 'selected' : ''}`;
+        el.onclick = () => {
+          selectCurrency(c);
+        };
+        el.innerHTML = `
+          <div class="currency-option-flag">${c.flag}</div>
+          <div class="currency-option-info">
+            <div class="currency-option-code">${c.code}</div>
+            <div class="currency-option-name">${c.name}</div>
+          </div>
+          <div class="currency-option-symbol">${c.symbol}</div>
+        `;
+        list.appendChild(el);
+      });
+    }
+
+    function selectCurrency(c) {
+      document.getElementById('trigger-flag').textContent = c.flag;
+      document.getElementById('trigger-text').textContent = `${c.code} ${c.symbol}`;
+      setCurrency(c.symbol);
+      toggleCurrencyDropdown();
+    }
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#currency-wrap')) {
+        const dropdown = document.getElementById('currency-dropdown');
+        const trigger = document.getElementById('currency-trigger');
+        if (dropdown && trigger) {
+          dropdown.classList.remove('open');
+          trigger.classList.remove('open');
+        }
+      }
+    });
+
+    /* ─────────────────────────────────────────────────────────────────
+       CURRENCY
+    ──────────────────────────────────────────────────────────────── */
+    function setCurrency(c, silent = false) {
+      state.currency = c;
+      document.querySelectorAll('.input-prefix').forEach(el => el.textContent = c);
+
+      const currencyObj = currencies.find(cur => cur.symbol === c) || currencies[0];
+      const triggerFlag = document.getElementById('trigger-flag');
+      const triggerText = document.getElementById('trigger-text');
+      if (triggerFlag && triggerText) {
+        triggerFlag.textContent = currencyObj.flag;
+        triggerText.textContent = `${currencyObj.code} ${currencyObj.symbol}`;
+      }
+
+      const breakdownTotal = document.getElementById('breakdown-total');
+      if (breakdownTotal) breakdownTotal.textContent = c + '0';
+
+      if (!silent) { save(); calculate(); }
+    }
+
+    /* ─────────────────────────────────────────────────────────────────
+       BURN MODE
+    ──────────────────────────────────────────────────────────────── */
+    function setBurnMode(mode, silent = false) {
+      state.burnMode = mode;
+      document.getElementById('tab-manual').classList.toggle('active', mode === 'manual');
+      document.getElementById('tab-breakdown').classList.toggle('active', mode === 'breakdown');
+      document.getElementById('mode-manual').classList.toggle('active', mode === 'manual');
+      document.getElementById('mode-breakdown').classList.toggle('active', mode === 'breakdown');
+      if (!silent) { save(); calculate(); }
+    }
+
+    function calcBreakdown() {
+      const ids = ['rent', 'salaries', 'marketing', 'tools', 'cloud', 'misc'];
+      let total = 0;
+      ids.forEach(id => {
+        const v = parseFloat(document.getElementById('exp-' + id).value) || 0;
+        state.expenses[id] = v;
+        total += v;
+      });
+      document.getElementById('breakdown-total').textContent = state.currency + fmt(total);
+      state.burn = total;
+      calculate();
+    }
+
+    /* ─────────────────────────────────────────────────────────────────
+       VALIDATION
+    ──────────────────────────────────────────────────────────────── */
+    function validate(field) {
+      const el = document.getElementById('input-' + field);
+      const val = parseFloat(el.value);
+      const fieldEl = document.getElementById('field-' + field);
+      if (el.value !== '' && (isNaN(val) || val < 0)) {
+        fieldEl.classList.add('has-error');
+        return false;
+      }
+      fieldEl.classList.remove('has-error');
+      return true;
+    }
+
+    /* ─────────────────────────────────────────────────────────────────
+       FORMAT
+    ──────────────────────────────────────────────────────────────── */
+    function fmt(n) {
+      if (isNaN(n) || n === null) return '0';
+      return Math.round(n).toLocaleString('en-IN');
+    }
+    function fmtShort(n) {
+      if (n >= 1e7) return (n / 1e7).toFixed(1) + 'Cr';
+      if (n >= 1e5) return (n / 1e5).toFixed(1) + 'L';
+      if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+      return Math.round(n).toString();
+    }
+    function c(n) { return state.currency + fmt(n); }
+    function cShort(n) { return state.currency + fmtShort(n); }
+
+    /* ─────────────────────────────────────────────────────────────────
+       CORE CALCULATION
+    ──────────────────────────────────────────────────────────────── */
+    function calculate() {
+      const cashVal = parseFloat(document.getElementById('input-cash').value) || 0;
+      let burnVal;
+      if (state.burnMode === 'manual') {
+        burnVal = parseFloat(document.getElementById('input-burn').value) || 0;
+        state.burn = burnVal;
+      } else {
+        burnVal = state.burn;
+      }
+      const revVal = parseFloat(document.getElementById('input-revenue').value) || 0;
+      const fundVal = parseFloat(document.getElementById('input-funding').value) || 0;
+
+      state.cash = cashVal;
+      state.revenue = revVal;
+      state.funding = fundVal;
+
+      const effectiveBurn = Math.max(0, burnVal - revVal);
+      const totalCash = cashVal + fundVal;
+
+      if (cashVal <= 0 || burnVal <= 0) {
+        showEmpty();
+        save();
+        return;
+      }
+
+      runwayMonths = effectiveBurn > 0 ? totalCash / effectiveBurn : Infinity;
+      const baseRunway = effectiveBurn > 0 ? cashVal / effectiveBurn : Infinity;
+
+      updateResults(cashVal, burnVal, effectiveBurn, totalCash, runwayMonths, baseRunway);
+      updateZeroDate(runwayMonths);
+      drawChart(cashVal, effectiveBurn, runwayMonths);
+      updateComparison();
+      updateScenario(baseRunway, runwayMonths);
+      updateTips(cashVal, burnVal, effectiveBurn, runwayMonths);
+      updateShareUrl();
+      save();
+    }
+
+    /* ─────────────────────────────────────────────────────────────────
+       UPDATE RESULTS
+    ──────────────────────────────────────────────────────────────── */
+    function updateResults(cash, burn, effBurn, totalCash, months, baseMonths) {
+      document.getElementById('empty-state').style.display = 'none';
+      document.getElementById('result-content').style.display = 'block';
+      document.getElementById('chart-section').style.display = 'block';
+      document.getElementById('zero-date-section').style.display = 'block';
+      document.getElementById('analysis-section').style.display = 'block';
+
+      const disp = months === Infinity ? '∞' : months.toFixed(1);
+      const numEl = document.getElementById('runway-number');
+      numEl.textContent = disp;
+
+      let statusClass, statusText, insightText, insightIcon;
+      if (months >= 18) {
+        statusClass = 'green'; statusText = 'Healthy';
+        insightIcon = '✅';
+        insightText = `<strong>You're in excellent shape.</strong> With ${disp} months of runway, you have time to focus on growth. Consider investing in sales or product expansion.`;
+      } else if (months >= 12) {
+        statusClass = 'green'; statusText = 'Safe';
+        insightIcon = '💚';
+        insightText = `<strong>Solid runway.</strong> ${disp} months is comfortable. Start planning your next raise now — it typically takes 6+ months.`;
+      } else if (months >= 6) {
+        statusClass = 'yellow'; statusText = 'Caution';
+        insightIcon = '⚠️';
+        insightText = `<strong>Time to start fundraising.</strong> ${disp} months sounds like enough, but raising takes time. Begin outreach to investors immediately.`;
+      } else if (months >= 3) {
+        statusClass = 'yellow'; statusText = 'Warning';
+        insightIcon = '🟡';
+        insightText = `<strong>Urgent: start raising now.</strong> Under 6 months is a danger zone. Cut non-essential burn and start investor conversations immediately.`;
+      } else {
+        statusClass = 'red'; statusText = 'Critical';
+        insightIcon = '🚨';
+        insightText = `<strong>CRITICAL: Under 3 months left.</strong> Focus solely on survival — cut burn drastically, seek emergency bridge funding, or generate revenue fast.`;
+      }
+
+      numEl.className = 'runway-number ' + statusClass;
+      const badge = document.getElementById('status-badge');
+      badge.className = 'status-badge ' + statusClass;
+      badge.textContent = statusText;
+      const card = document.getElementById('result-card');
+      card.className = 'result-card status-' + statusClass;
+
+      document.getElementById('runway-sublabel').textContent =
+        effBurn < burn ? `months (net of ₹${fmt(state.revenue)}/mo revenue)` : 'months of runway remaining';
+
+      const barPct = Math.min(100, (months / 24) * 100);
+      const bar = document.getElementById('runway-bar');
+      bar.style.width = barPct + '%';
+      bar.style.background = `var(--${statusClass})`;
+      bar.style.color = `var(--${statusClass})`;
+
+      document.getElementById('m-days').textContent = months === Infinity ? '∞' : Math.round(months * 30.44);
+      document.getElementById('m-burn').textContent = cShort(effBurn);
+      document.getElementById('m-daily').textContent = cShort(effBurn / 30.44);
+
+      // Insight box
+      const ibox = document.getElementById('insight-box');
+      ibox.innerHTML = `
+    <div class="insight-box ${statusClass}">
+      <span class="insight-icon">${insightIcon}</span>
+      <div class="insight-text">${insightText}</div>
+    </div>`;
+    }
+
+    /* ─────────────────────────────────────────────────────────────────
+       ZERO DATE
+    ──────────────────────────────────────────────────────────────── */
+    function updateZeroDate(months) {
+      if (months === Infinity) {
+        document.getElementById('zero-date').textContent = 'Never (revenue covers burn)';
+        document.getElementById('zero-days').textContent = '∞ days';
+        document.getElementById('zero-date-box').className = 'zero-date-box safe';
+        document.getElementById('countdown-grid').innerHTML = '';
+        return;
+      }
+      const totalDays = Math.round(months * 30.44);
+      const zeroDate = new Date();
+      zeroDate.setDate(zeroDate.getDate() + totalDays);
+
+      const months_left = Math.floor(totalDays / 30.44);
+      const weeks_left = Math.floor((totalDays % 30.44) / 7);
+      const days_left = Math.floor(totalDays % 7);
+      const hours_left = Math.floor((totalDays % 1) * 24);
+
+      document.getElementById('zero-date').textContent = zeroDate.toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' });
+      document.getElementById('zero-days').textContent = totalDays.toLocaleString() + ' days';
+      document.getElementById('zero-date-box').className = 'zero-date-box' + (months >= 6 ? ' safe' : '');
+
+      document.getElementById('countdown-grid').innerHTML = `
+    <div class="countdown-unit">
+      <div class="countdown-num">${months_left}</div>
+      <div class="countdown-label">Months</div>
+    </div>
+    <div class="countdown-unit">
+      <div class="countdown-num">${weeks_left}</div>
+      <div class="countdown-label">Weeks</div>
+    </div>
+    <div class="countdown-unit">
+      <div class="countdown-num">${days_left}</div>
+      <div class="countdown-label">Days</div>
+    </div>
+    <div class="countdown-unit">
+      <div class="countdown-num">${totalDays}</div>
+      <div class="countdown-label">Total Days</div>
+    </div>`;
+    }
+
+    /* ─────────────────────────────────────────────────────────────────
+       CHART
+    ──────────────────────────────────────────────────────────────── */
+    function drawChart(cash, effBurn, months) {
+      if (!cash) { cash = state.cash; effBurn = Math.max(0, state.burn - state.revenue); months = runwayMonths; }
+      const canvas = document.getElementById('chart-canvas');
+      const ctx = canvas.getContext('2d');
+      const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+
+      const dpr = window.devicePixelRatio || 1;
+      const W = canvas.parentElement.clientWidth - 64;
+      const H = 220;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+      ctx.scale(dpr, dpr);
+
+      ctx.clearRect(0, 0, W, H);
+
+      const textColor = isDark ? 'rgba(122,139,168,0.8)' : 'rgba(100,116,139,0.9)';
+      const gridColor = isDark ? 'rgba(99,125,167,0.08)' : 'rgba(15,23,42,0.06)';
+
+      const maxMonths = Math.min(Math.ceil(months === Infinity ? 36 : months) + 3, 48);
+      const padL = 64, padR = 16, padT = 16, padB = 36;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      // Points
+      const points = [];
+      for (let m = 0; m <= maxMonths; m++) {
+        const remaining = Math.max(0, cash - effBurn * m);
+        points.push({ x: padL + (m / maxMonths) * plotW, y: padT + plotH - (remaining / cash) * plotH, val: remaining });
+      }
+
+      // Grid
+      ctx.strokeStyle = gridColor;
+      ctx.lineWidth = 1;
+      [0, 0.25, 0.5, 0.75, 1].forEach(frac => {
+        const y = padT + plotH * frac;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+        ctx.fillStyle = textColor; ctx.font = '10px Space Mono,monospace'; ctx.textAlign = 'right';
+        ctx.fillText(cShort(cash * (1 - frac)), padL - 8, y + 4);
+      });
+
+      // Month markers
+      ctx.textAlign = 'center';
+      const step = maxMonths <= 12 ? 1 : maxMonths <= 24 ? 3 : 6;
+      for (let m = 0; m <= maxMonths; m += step) {
+        const x = padL + (m / maxMonths) * plotW;
+        ctx.fillStyle = textColor; ctx.font = '10px Space Mono,monospace';
+        ctx.fillText(m + 'mo', x, H - 8);
+        ctx.strokeStyle = gridColor; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+      }
+
+      // Danger / Warning zones
+      const dangerY = padT + plotH - (0 / cash) * plotH;
+      const warn3Y = padT + plotH - (Math.max(0, cash - effBurn * 3) / cash) * plotH;
+      const warn6Y = padT + plotH - (Math.max(0, cash - effBurn * 6) / cash) * plotH;
+
+      // Fill gradient
+      const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+      grad.addColorStop(0, 'rgba(13,204,136,0.25)');
+      grad.addColorStop(0.5, 'rgba(245,166,35,0.15)');
+      grad.addColorStop(1, 'rgba(255,59,92,0.1)');
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, padT + plotH);
+      points.forEach(p => ctx.lineTo(p.x, p.y));
+      ctx.lineTo(points[points.length - 1].x, padT + plotH);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Main line
+      const lineGrad = ctx.createLinearGradient(padL, 0, padL + plotW, 0);
+      lineGrad.addColorStop(0, '#0DCC88');
+      lineGrad.addColorStop(0.5, '#F5A623');
+      lineGrad.addColorStop(1, '#FF3B5C');
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, points[0].y);
+      for (let i = 1; i < points.length; i++) {
+        const cp1x = points[i - 1].x + (points[i].x - points[i - 1].x) / 3;
+        const cp2x = points[i].x - (points[i].x - points[i - 1].x) / 3;
+        ctx.bezierCurveTo(cp1x, points[i - 1].y, cp2x, points[i].y, points[i].x, points[i].y);
+      }
+      ctx.strokeStyle = lineGrad; ctx.lineWidth = 2.5; ctx.stroke();
+
+      // Dots at danger thresholds
+      const drawDot = (m, label, color) => {
+        if (m > maxMonths || m < 0) return;
+        const x = padL + (m / maxMonths) * plotW;
+        const remaining = Math.max(0, cash - effBurn * m);
+        const y = padT + plotH - (remaining / cash) * plotH;
+        ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2);
+        ctx.fillStyle = color; ctx.fill();
+        ctx.strokeStyle = isDark ? '#141C2E' : '#FFF'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = color; ctx.font = 'bold 10px DM Sans,sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(label, x, y - 10);
+      };
+
+      drawDot(3, '3mo', '#F5A623');
+      drawDot(6, '6mo', '#0DCC88');
+      if (months !== Infinity && months <= maxMonths) {
+        const zeroX = padL + (months / maxMonths) * plotW;
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(255,59,92,0.5)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(zeroX, padT); ctx.lineTo(zeroX, padT + plotH); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#FF3B5C'; ctx.font = 'bold 10px DM Sans,sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('ZERO', zeroX, padT + 12);
+      }
+    }
+
+    /* ─────────────────────────────────────────────────────────────────
+       SCENARIO
+    ──────────────────────────────────────────────────────────────── */
+    function updateScenario(base, improved) {
+      const hasChanges = state.funding > 0;
+      document.getElementById('scenario-compare').style.display = hasChanges ? 'grid' : 'none';
+      if (!hasChanges) return;
+      const baseDisp = isFinite(base) ? base.toFixed(1) + 'mo' : '∞';
+      const improvedDisp = isFinite(improved) ? improved.toFixed(1) + 'mo' : '∞';
+      const delta = isFinite(improved) && isFinite(base) ? (improved - base).toFixed(1) : '∞';
+      document.getElementById('sc-current').textContent = base.toFixed(1);
+      document.getElementById('sc-improved').textContent = isFinite(improved) ? improved.toFixed(1) : '∞';
+      document.getElementById('sc-delta').textContent = '+' + delta + ' months';
+    }
+
+    /* ─────────────────────────────────────────────────────────────────
+       COMPARISON
+    ──────────────────────────────────────────────────────────────── */
+    function updateComparison() {
+      if (!state.cash || !state.burn) return;
+      const cutPct = parseInt(document.getElementById('burn-cut-slider').value);
+      document.getElementById('cut-val').textContent = cutPct + '%';
+      document.getElementById('c-cut-label').textContent = cutPct + '%';
+      const base = state.cash / state.burn;
+      const newBurn = state.burn * (1 - cutPct / 100);
+      const improved = newBurn > 0 ? state.cash / newBurn : Infinity;
+      const delta = isFinite(improved) ? (improved - base).toFixed(1) : '∞';
+      const savings = state.burn * (cutPct / 100);
+
+      document.getElementById('c-current').textContent = isFinite(base) ? base.toFixed(1) : '∞';
+      document.getElementById('c-improved').textContent = isFinite(improved) ? improved.toFixed(1) : '∞';
+      document.getElementById('c-delta').textContent = '+' + delta + ' months';
+
+      document.getElementById('cut-savings').innerHTML = `
+    <div class="insight-box green" style="margin-top:0">
+      <span class="insight-icon">💡</span>
+      <div class="insight-text">
+        Cutting burn by ${cutPct}% saves <strong>${c(savings)}/month</strong>
+        and extends your runway by <strong>${delta} months</strong>.
+        New monthly burn would be <strong>${c(newBurn)}</strong>.
+      </div>
+    </div>`;
+    }
+
+    /* ─────────────────────────────────────────────────────────────────
+       TIPS
+    ──────────────────────────────────────────────────────────────── */
+    function updateTips(cash, burn, effBurn, months) {
+      const tips = [];
+      const exp = state.expenses;
+
+      if (exp.salaries > burn * 0.6) {
+        const gain = (cash / (burn * 0.9) - months).toFixed(1);
+        tips.push({ icon: '👥', title: 'High Salary Overhead', desc: `Salaries make up ${Math.round(exp.salaries / burn * 100)}% of your burn. Consider hiring more contractors vs. full-time employees, or defer raises until next funding round.`, gain: `+${gain} months if reduced by 10%` });
+      }
+      if (exp.marketing > burn * 0.3) {
+        const saved = exp.marketing * 0.3;
+        const gain = (cash / (burn - saved) - months).toFixed(1);
+        tips.push({ icon: '📣', title: 'Review Marketing Spend', desc: `Marketing is ${Math.round(exp.marketing / burn * 100)}% of burn. Audit CAC/LTV — are you getting ROI? Shift budget to channels that perform.`, gain: `+${gain} months if cut 30%` });
+      }
+      if (exp.tools > 10000) {
+        tips.push({ icon: '🛠', title: 'Audit SaaS Stack', desc: `Tools/Software is ${c(exp.tools)}/mo. Audit subscriptions — most startups have 20-30% unused tools. Cancel anything not used weekly.`, gain: `Potentially save ${c(exp.tools * 0.25)}/mo` });
+      }
+      if (months < 12) {
+        tips.push({ icon: '💰', title: 'Start Fundraising Now', desc: 'With less than 12 months runway, begin fundraising conversations immediately. Raising takes 3-9 months minimum. Don\'t wait until you\'re at 3 months.', gain: 'Time-critical action' });
+      }
+      if (state.revenue === 0) {
+        const gain = (cash / Math.max(1, burn * 0.8) - months).toFixed(1);
+        tips.push({ icon: '📈', title: 'Activate Revenue', desc: `You have no revenue entered. Even ${c(burn * 0.2)}/mo in revenue would cut your effective burn by 20% and extend runway by ${gain} months.`, gain: `+${gain} months at 20% revenue` });
+      }
+      if (months >= 18) {
+        tips.push({ icon: '🚀', title: 'Growth Mode', desc: `${months.toFixed(1)} months is excellent runway. This is your chance to invest aggressively in growth, hire key people, and build moats before your next raise.`, gain: 'Opportunity: invest in growth' });
+      }
+      tips.push({ icon: '🏦', title: 'Negotiate Vendor Terms', desc: 'Ask every vendor for annual prepay discounts (15-25% off), extended payment terms (net 60/90), or startup programs. Often overlooked but high-impact.', gain: 'Typical savings: 10-20% of tool costs' });
+      tips.push({ icon: '🌐', title: 'Apply for Startup Credits', desc: 'AWS Activate, Google Cloud Startup Program, and Azure for Startups offer $25K–$100K in cloud credits. Stripe, Segment, and others have similar programs.', gain: 'Free credits reduce cloud burn' });
+
+      const list = document.getElementById('tips-list');
+      list.innerHTML = tips.map(t => `
+    <div class="tip-item">
+      <span class="tip-icon">${t.icon}</span>
+      <div class="tip-content">
+        <div class="tip-title">${t.title}</div>
+        <div class="tip-desc">${t.desc}</div>
+        <div class="tip-gain">→ ${t.gain}</div>
+      </div>
+    </div>`).join('');
+    }
+
+    /* ─────────────────────────────────────────────────────────────────
+       SHARE URL
+    ──────────────────────────────────────────────────────────────── */
+    function updateShareUrl() {
+      try {
+        const data = btoa(JSON.stringify(state));
+        const url = window.location.origin + window.location.pathname + '?d=' + data;
+        document.getElementById('share-url').textContent = url;
+        const btn = document.getElementById('copy-btn');
+        if (btn) btn.dataset.url = url;
+      } catch (e) { }
+    }
+
+    function copyLink() {
+      const url = document.getElementById('copy-btn').dataset.url || document.getElementById('share-url').textContent;
+      navigator.clipboard.writeText(url).then(() => {
+        const btn = document.getElementById('copy-btn');
+        btn.textContent = '✓ Copied!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Copy Link'; btn.classList.remove('copied'); }, 2000);
+      }).catch(() => {
+        document.getElementById('share-url').select && document.getElementById('share-url').select();
+      });
+    }
+
+    /* ─────────────────────────────────────────────────────────────────
+       TABS
+    ──────────────────────────────────────────────────────────────── */
+    function switchTab(name) {
+      document.querySelectorAll('.tab-btn').forEach((b, i) => {
+        const tabs = ['scenario', 'compare', 'tips', 'share'];
+        b.classList.toggle('active', tabs[i] === name);
+      });
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+    }
+
+    /* ─────────────────────────────────────────────────────────────────
+       EMPTY STATE
+    ──────────────────────────────────────────────────────────────── */
+    function showEmpty() {
+      document.getElementById('empty-state').style.display = 'block';
+      document.getElementById('result-content').style.display = 'none';
+      document.getElementById('chart-section').style.display = 'none';
+      document.getElementById('zero-date-section').style.display = 'none';
+      document.getElementById('analysis-section').style.display = 'none';
+      document.getElementById('result-card').className = 'result-card';
+      document.getElementById('status-badge').className = 'status-badge neutral';
+      document.getElementById('status-badge').textContent = 'Waiting for input';
+      runwayMonths = 0;
+    }
+
+    /* ─────────────────────────────────────────────────────────────────
+       SAVE / CLEAR / EXPORT
+    ──────────────────────────────────────────────────────────────── */
+    function save() {
+      try { localStorage.setItem('runway_state', JSON.stringify(state)); } catch (e) { }
+    }
+
+    function clearAll() {
+      if (!confirm('Clear all data?')) return;
+      localStorage.removeItem('runway_state');
+      ['input-cash', 'input-burn', 'input-revenue', 'input-funding'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+      ['rent', 'salaries', 'marketing', 'tools', 'cloud', 'misc'].forEach(k => { const el = document.getElementById('exp-' + k); if (el) el.value = ''; });
+      state = { cash: 0, burn: 0, burnMode: 'manual', currency: '₹', revenue: 0, funding: 0, expenses: {}, theme: state.theme };
+      showEmpty();
+      document.getElementById('breakdown-total').textContent = '₹0';
+    }
+
+    function exportData() {
+      const data = { ...state, runway_months: runwayMonths, days_to_zero: Math.round(runwayMonths * 30.44), zero_date: (() => { const d = new Date(); d.setDate(d.getDate() + Math.round(runwayMonths * 30.44)); return d.toISOString().split('T')[0]; })(), exported_at: new Date().toISOString() };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'runway-data.json'; a.click();
+    }
+
+    /* ─────────────────────────────────────────────────────────────────
+       RESIZE CHART
+    ──────────────────────────────────────────────────────────────── */
+    window.addEventListener('resize', () => { if (runwayMonths > 0) drawChart(); });
+
+    /* ─────────────────────────────────────────────────────────────────
+       KEYBOARD SHORTCUTS
+    ──────────────────────────────────────────────────────────────── */
+    document.addEventListener('keydown', e => {
+      if (e.key === 'd' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); toggleTheme(); }
+      if (e.key === 'Enter' && !e.target.closest('button')) calculate();
+    });
+  </script>
+</body>
+
+</html>
